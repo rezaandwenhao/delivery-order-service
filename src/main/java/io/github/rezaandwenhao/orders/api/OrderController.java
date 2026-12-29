@@ -3,7 +3,6 @@ package io.github.rezaandwenhao.orders.api;
 import java.math.BigDecimal;
 import java.util.List;
 
-import io.github.rezaandwenhao.orders.data.Order;
 import io.github.rezaandwenhao.orders.maps.Coordinates;
 import io.github.rezaandwenhao.orders.service.OrderService;
 import org.springframework.http.HttpStatus;
@@ -37,23 +36,14 @@ public class OrderController {
 		this.orders = orders;
 	}
 
-	record PlaceOrderRequest(List<String> origin, List<String> destination) {
-	}
-
-	record TakeOrderRequest(String status) {
-	}
-
-	record TakeOrderResponse(String status) {
-	}
-
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-	public Order place(@RequestBody PlaceOrderRequest request) {
-		return orders.place(coordinates("origin", request.origin()),
-				coordinates("destination", request.destination()));
+	OrderResponse place(@RequestBody PlaceOrderRequest request) {
+		return OrderResponse.from(orders.place(coordinates("origin", request.origin()),
+				coordinates("destination", request.destination())));
 	}
 
 	@PatchMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-	public TakeOrderResponse take(@PathVariable String id, @RequestBody TakeOrderRequest request) {
+	TakeOrderResponse take(@PathVariable String id, @RequestBody TakeOrderRequest request) {
 		long orderId = wholeNumber("id", id, 0, Long.MAX_VALUE);
 		if (!"TAKEN".equals(request.status())) {
 			throw badRequest("status must be TAKEN");
@@ -63,9 +53,10 @@ public class OrderController {
 	}
 
 	@GetMapping
-	public List<Order> list(@RequestParam String page, @RequestParam String limit) {
-		return orders.list((int) wholeNumber("page", page, 1, Integer.MAX_VALUE),
-				(int) wholeNumber("limit", limit, 1, MAX_LIMIT));
+	List<OrderResponse> list(@RequestParam String page, @RequestParam String limit) {
+		int pageNumber = (int) wholeNumber("page", page, 1, Integer.MAX_VALUE);
+		int pageSize = (int) wholeNumber("limit", limit, 1, MAX_LIMIT);
+		return orders.list(pageNumber, pageSize).stream().map(OrderResponse::from).toList();
 	}
 
 	private static Coordinates coordinates(String name, List<String> pair) {
