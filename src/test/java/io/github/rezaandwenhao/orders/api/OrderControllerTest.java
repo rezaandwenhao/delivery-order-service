@@ -136,8 +136,9 @@ class OrderControllerTest {
                 "[] | Request body must be one JSON object",
                 "{} {} | Request body must be one JSON object",
                 "` ` | Request body must be one JSON object",
-                "{\"origin\": | Request body is not valid JSON",
-                "`` | Request body is missing"
+                "{\"origin\": | Request body cannot be read as JSON",
+                "null | Request body is required",
+                "`` | Request body is required"
             })
     void saysWhatIsWrongWithTheBody(String body, String message) {
         assertThat(assertError(post(body), 400)).isEqualTo(message);
@@ -181,6 +182,8 @@ class OrderControllerTest {
     void saysWhatTheStatusMustBe() {
         assertThat(assertError(patch("1", "{\"status\":\"DONE\"}"), 400))
                 .isEqualTo("status must be TAKEN");
+        assertThat(assertError(patch("1", "{\"status\":1}"), 400))
+                .isEqualTo("status has the wrong type");
     }
 
     @Test

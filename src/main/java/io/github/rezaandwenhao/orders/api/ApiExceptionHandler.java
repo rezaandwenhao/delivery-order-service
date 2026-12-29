@@ -93,12 +93,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         String problem =
                 switch (ex.getCause()) {
-                    case null -> "Request body is missing";
+                    case null -> "Request body is required";
                     case MismatchedInputException wrongBody when wrongBody.getPath().isEmpty() ->
                             "Request body must be one JSON object";
                     case MismatchedInputException wrongType ->
                             location(wrongType) + " has the wrong type";
-                    default -> "Request body is not valid JSON";
+                    default -> "Request body cannot be read as JSON";
                 };
         return error(status, headers, problem);
     }

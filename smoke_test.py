@@ -48,7 +48,7 @@ def read(connection):
 def is_error(name, answer, status):
     """An error has the right status and exactly one key, "error", with a message."""
     code, body = answer
-    check(f"{name} -> {status}", (code, is_error_body(body) or body), (status, True))
+    check(f"{name} -> {status}", (code, "an error" if is_error_body(body) else body), (status, "an error"))
 
 
 def is_error_body(body):
@@ -70,6 +70,8 @@ def all_orders():
             sys.exit(f"Cannot list orders: {status} {batch}")
         if not batch:
             return orders
+        if orders and batch[0]["id"] <= orders[-1]["id"]:
+            sys.exit(f"Page {page} repeats earlier orders")
         orders += batch
         page += 1
 
@@ -104,7 +106,7 @@ started = time.time()
 
 print("\n1. Place an order")
 first, second = place(), place()
-check("answer has exactly id, distance, status", list(first), ["id", "distance", "status"])
+check("answer has exactly id, distance, status", set(first), {"id", "distance", "status"})
 check("id and distance are integers", (type(first["id"]), type(first["distance"])), (int, int))
 check("driving distance is realistic (3 to 30 km)", 3_000 < first["distance"] < 30_000, True)
 check("new order is UNASSIGNED", first["status"], "UNASSIGNED")
