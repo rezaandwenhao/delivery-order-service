@@ -24,11 +24,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @SpringBootTest
 class OrderRepositoryTest {
 
-    @Autowired
-    OrderRepository orders;
+    @Autowired OrderRepository orders;
 
-    @Autowired
-    JdbcClient jdbc;
+    @Autowired JdbcClient jdbc;
 
     @BeforeEach
     void deleteOrders() {
@@ -48,10 +46,7 @@ class OrderRepositoryTest {
     void storesEachCoordinateInItsOwnColumn() {
         long id = insert(772).id();
 
-        assertThat(jdbc.sql("SELECT * FROM orders WHERE id = ?")
-                        .param(id)
-                        .query()
-                        .singleRow())
+        assertThat(jdbc.sql("SELECT * FROM orders WHERE id = ?").param(id).query().singleRow())
                 .containsEntry("origin_latitude", new BigDecimal("22.319300"))
                 .containsEntry("origin_longitude", new BigDecimal("114.169400"))
                 .containsEntry("destination_latitude", new BigDecimal("-33.868800"))
@@ -94,14 +89,16 @@ class OrderRepositoryTest {
         int clients = 20;
         long id = insert(772).id();
         var startTogether = new CyclicBarrier(clients);
-        Callable<Boolean> client = () -> {
-            startTogether.await(10, TimeUnit.SECONDS);
-            return orders.take(id);
-        };
+        Callable<Boolean> client =
+                () -> {
+                    startTogether.await(10, TimeUnit.SECONDS);
+                    return orders.take(id);
+                };
 
         int successes = 0;
         try (var pool = Executors.newFixedThreadPool(clients)) {
-            for (var result : pool.invokeAll(Collections.nCopies(clients, client), 30, TimeUnit.SECONDS)) {
+            for (var result :
+                    pool.invokeAll(Collections.nCopies(clients, client), 30, TimeUnit.SECONDS)) {
                 if (result.get()) {
                     successes++;
                 }

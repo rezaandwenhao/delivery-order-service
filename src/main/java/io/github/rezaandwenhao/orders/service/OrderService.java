@@ -24,7 +24,11 @@ public class OrderService {
     public Order place(Coordinates origin, Coordinates destination) {
         int distance = maps.distanceInMeters(origin, destination);
         return orders.insert(
-                origin.latitude(), origin.longitude(), destination.latitude(), destination.longitude(), distance);
+                origin.latitude(),
+                origin.longitude(),
+                destination.latitude(),
+                destination.longitude(),
+                distance);
     }
 
     public void take(long id) {

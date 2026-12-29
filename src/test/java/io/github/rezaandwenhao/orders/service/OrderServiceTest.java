@@ -19,9 +19,11 @@ import org.junit.jupiter.api.Test;
 
 class OrderServiceTest {
 
-    private static final Coordinates ORIGIN = new Coordinates(new BigDecimal("1"), new BigDecimal("2"));
+    private static final Coordinates ORIGIN =
+            new Coordinates(new BigDecimal("1"), new BigDecimal("2"));
 
-    private static final Coordinates DESTINATION = new Coordinates(new BigDecimal("3"), new BigDecimal("4"));
+    private static final Coordinates DESTINATION =
+            new Coordinates(new BigDecimal("3"), new BigDecimal("4"));
 
     private final GoogleMapsClient maps = mock();
 
@@ -34,7 +36,11 @@ class OrderServiceTest {
         var saved = new Order(1, 7134, "UNASSIGNED");
         when(maps.distanceInMeters(ORIGIN, DESTINATION)).thenReturn(7134);
         when(orders.insert(
-                        ORIGIN.latitude(), ORIGIN.longitude(), DESTINATION.latitude(), DESTINATION.longitude(), 7134))
+                        ORIGIN.latitude(),
+                        ORIGIN.longitude(),
+                        DESTINATION.latitude(),
+                        DESTINATION.longitude(),
+                        7134))
                 .thenReturn(saved);
 
         assertThat(service.place(ORIGIN, DESTINATION)).isEqualTo(saved);
@@ -42,9 +48,11 @@ class OrderServiceTest {
 
     @Test
     void savesNothingWhenThereIsNoDistance() {
-        when(maps.distanceInMeters(any(), any())).thenThrow(new OrderException(Reason.NO_ROUTE, "No route"));
+        when(maps.distanceInMeters(any(), any()))
+                .thenThrow(new OrderException(Reason.NO_ROUTE, "No route"));
 
-        assertThat(failureReason(() -> service.place(ORIGIN, DESTINATION))).isEqualTo(Reason.NO_ROUTE);
+        assertThat(failureReason(() -> service.place(ORIGIN, DESTINATION)))
+                .isEqualTo(Reason.NO_ROUTE);
         verifyNoInteractions(orders);
     }
 

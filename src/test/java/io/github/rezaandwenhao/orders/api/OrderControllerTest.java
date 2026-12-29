@@ -34,33 +34,43 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(JacksonConfig.class)
 class OrderControllerTest {
 
-    private static final String VALID_ORDER = """
-            {"origin":["22.3193","114.1694"],"destination":["-22.2783","-114.1747"]}""";
+    private static final String VALID_ORDER =
+            """
+            {"origin":["22.3193","114.1694"],"destination":["-22.2783","-114.1747"]}\
+            """;
 
-    private static final String TAKEN = """
-            {"status":"TAKEN"}""";
+    private static final String TAKEN =
+            """
+            {"status":"TAKEN"}\
+            """;
 
-    @Autowired
-    MockMvcTester mvc;
+    @Autowired MockMvcTester mvc;
 
-    @MockitoBean
-    OrderService service;
+    @MockitoBean OrderService service;
 
     @Test
     void placesAnOrder() {
         when(service.place(point("22.3193", "114.1694"), point("-22.2783", "-114.1747")))
                 .thenReturn(new Order(1, 7134, "UNASSIGNED"));
 
-        assertSuccess(post(VALID_ORDER), """
-                {"id":1,"distance":7134,"status":"UNASSIGNED"}""");
+        assertSuccess(
+                post(VALID_ORDER),
+                """
+                {"id":1,"distance":7134,"status":"UNASSIGNED"}\
+                """);
     }
 
     @Test
     void acceptsCoordinatesAtTheirLimits() {
-        when(service.place(point("90", "180"), point("-90.0", "-180.0"))).thenReturn(new Order(1, 0, "UNASSIGNED"));
+        when(service.place(point("90", "180"), point("-90.0", "-180.0")))
+                .thenReturn(new Order(1, 0, "UNASSIGNED"));
 
-        assertThat(post("""
-                {"origin":["90","180"],"destination":["-90.0","-180.0"]}""")).hasStatus(200);
+        assertThat(
+                        post(
+                                """
+                                {"origin":["90","180"],"destination":["-90.0","-180.0"]}\
+                                """))
+                .hasStatus(200);
     }
 
     @ParameterizedTest
@@ -102,7 +112,15 @@ class OrderControllerTest {
 
     @ParameterizedTest
     @ValueSource(
-            strings = {"", "null", "{", "[]", "{}", "{\"origin\":[\"1\",\"2\"]}", "{\"destination\":[\"1\",\"2\"]}"})
+            strings = {
+                "",
+                "null",
+                "{",
+                "[]",
+                "{}",
+                "{\"origin\":[\"1\",\"2\"]}",
+                "{\"destination\":[\"1\",\"2\"]}"
+            })
     void rejectsABadOrderBody(String body) {
         assertError(post(body), 400);
         verifyNoInteractions(service);
@@ -110,8 +128,11 @@ class OrderControllerTest {
 
     @Test
     void takesAnOrder() {
-        assertSuccess(patch("42", TAKEN), """
-                {"status":"SUCCESS"}""");
+        assertSuccess(
+                patch("42", TAKEN),
+                """
+                {"status":"SUCCESS"}\
+                """);
         verify(service).take(42);
     }
 
@@ -141,10 +162,14 @@ class OrderControllerTest {
 
     @Test
     void listsOrders() {
-        when(service.list(2, 1000)).thenReturn(List.of(new Order(1, 7134, "UNASSIGNED"), new Order(2, 0, "TAKEN")));
+        when(service.list(2, 1000))
+                .thenReturn(List.of(new Order(1, 7134, "UNASSIGNED"), new Order(2, 0, "TAKEN")));
 
-        assertSuccess(get("page=2&limit=1000"), """
-                [{"id":1,"distance":7134,"status":"UNASSIGNED"},{"id":2,"distance":0,"status":"TAKEN"}]""");
+        assertSuccess(
+                get("page=2&limit=1000"),
+                """
+                [{"id":1,"distance":7134,"status":"UNASSIGNED"},{"id":2,"distance":0,"status":"TAKEN"}]\
+                """);
     }
 
     @Test
@@ -153,7 +178,19 @@ class OrderControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "0", "-1", "+1", "abc", "1.5", "1%202", "0x1", "2147483648", "99999999999999999999"})
+    @ValueSource(
+            strings = {
+                "",
+                "0",
+                "-1",
+                "+1",
+                "abc",
+                "1.5",
+                "1%202",
+                "0x1",
+                "2147483648",
+                "99999999999999999999"
+            })
     void rejectsABadPageOrLimit(String value) {
         assertError(get("page=" + value + "&limit=10"), 400);
         assertError(get("page=1&limit=" + value), 400);
@@ -177,21 +214,21 @@ class OrderControllerTest {
 
     @Test
     void hidesTheDetailsOfAnUnexpectedFailure() {
-        when(service.list(anyInt(), anyInt())).thenThrow(new IllegalStateException("secret detail"));
+        when(service.list(anyInt(), anyInt()))
+                .thenThrow(new IllegalStateException("secret detail"));
 
         assertThat(assertError(get("page=1&limit=10"), 500)).isEqualTo("Internal server error");
     }
 
     @Test
     void changesNothingForACallerThatDoesNotAcceptJson() {
-        var place = mvc.post()
-                .uri("/orders")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(VALID_ORDER);
-        var take = mvc.patch()
-                .uri("/orders/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(TAKEN);
+        var place =
+                mvc.post()
+                        .uri("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_ORDER);
+        var take =
+                mvc.patch().uri("/orders/1").contentType(MediaType.APPLICATION_JSON).content(TAKEN);
 
         assertError(place.accept(MediaType.TEXT_PLAIN).exchange(), 406);
         assertError(take.accept(MediaType.TEXT_PLAIN).exchange(), 406);

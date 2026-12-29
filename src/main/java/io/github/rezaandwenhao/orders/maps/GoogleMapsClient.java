@@ -33,13 +33,11 @@ public class GoogleMapsClient {
             @Value("${google.maps.base-url}") String baseUrl,
             @Value("${google.maps.api-key}") String apiKey,
             @Value("${google.maps.read-timeout}") Duration readTimeout) {
-        var requestFactory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
+        var requestFactory =
+                new JdkClientHttpRequestFactory(
+                        HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
         requestFactory.setReadTimeout(readTimeout);
-        this.http = RestClient.builder()
-                .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .build();
+        this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
         this.apiKey = apiKey.strip();
     }
 
@@ -61,18 +59,22 @@ public class GoogleMapsClient {
                 .uri("/directions/v2:computeRoutes")
                 .header("X-Goog-Api-Key", apiKey)
                 .header("X-Goog-FieldMask", "routes.distanceMeters")
-                .body(Map.ofEntries(
-                        entry("origin", waypoint(origin)),
-                        entry("destination", waypoint(destination)),
-                        entry("travelMode", "DRIVE"),
-                        entry("routingPreference", "TRAFFIC_UNAWARE")))
+                .body(
+                        Map.ofEntries(
+                                entry("origin", waypoint(origin)),
+                                entry("destination", waypoint(destination)),
+                                entry("travelMode", "DRIVE"),
+                                entry("routingPreference", "TRAFFIC_UNAWARE")))
                 .retrieve()
                 .body(JsonNode.class);
     }
 
     private static Map<String, Object> waypoint(Coordinates point) {
         return Map.of(
-                "location", Map.of("latLng", Map.of("latitude", point.latitude(), "longitude", point.longitude())));
+                "location",
+                Map.of(
+                        "latLng",
+                        Map.of("latitude", point.latitude(), "longitude", point.longitude())));
     }
 
     private static int readDistance(JsonNode response) {
@@ -81,7 +83,8 @@ public class GoogleMapsClient {
         }
         JsonNode routes = response.path("routes");
         if (routes.isMissingNode() || routes.isArray() && routes.isEmpty()) {
-            throw new OrderException(Reason.NO_ROUTE, "No driving route between origin and destination");
+            throw new OrderException(
+                    Reason.NO_ROUTE, "No driving route between origin and destination");
         }
         JsonNode route = routes.path(0);
         if (route.isObject() && !route.has("distanceMeters")) {
@@ -94,10 +97,13 @@ public class GoogleMapsClient {
         return distance.intValue();
     }
 
-    /** Logs our own words only: error messages from Google or the HTTP client could contain the key. */
+    /**
+     * Logs our own words only: error messages from Google or the HTTP client could contain the key.
+     */
     private static OrderException unavailable(String cause) {
         log.warn("Google distance unavailable: {}", cause);
         return new OrderException(
-                Reason.DISTANCE_UNAVAILABLE, "Distance service is unavailable, please try again later");
+                Reason.DISTANCE_UNAVAILABLE,
+                "Distance service is unavailable, please try again later");
     }
 }

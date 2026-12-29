@@ -22,12 +22,18 @@ public class OrderRepository {
             BigDecimal destinationLongitude,
             int distance) {
         var key = new GeneratedKeyHolder();
-        jdbc.sql("""
-                INSERT INTO orders
-                    (origin_latitude, origin_longitude, destination_latitude, destination_longitude, distance)
-                VALUES (?, ?, ?, ?, ?)
-                """)
-                .params(originLatitude, originLongitude, destinationLatitude, destinationLongitude, distance)
+        jdbc.sql(
+                        """
+                        INSERT INTO orders
+                            (origin_latitude, origin_longitude, destination_latitude, destination_longitude, distance)
+                        VALUES (?, ?, ?, ?, ?)
+                        """)
+                .params(
+                        originLatitude,
+                        originLongitude,
+                        destinationLatitude,
+                        destinationLongitude,
+                        distance)
                 .update(key);
         return new Order(key.getKey().longValue(), distance, "UNASSIGNED");
     }
@@ -39,9 +45,11 @@ public class OrderRepository {
      * @return false if the order is already taken or does not exist
      */
     public boolean take(long id) {
-        int updated = jdbc.sql("UPDATE orders SET status = 'TAKEN' WHERE id = ? AND status = 'UNASSIGNED'")
-                .param(id)
-                .update();
+        int updated =
+                jdbc.sql(
+                                "UPDATE orders SET status = 'TAKEN' WHERE id = ? AND status = 'UNASSIGNED'")
+                        .param(id)
+                        .update();
         return updated == 1;
     }
 

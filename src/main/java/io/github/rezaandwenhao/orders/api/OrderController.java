@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** "produces" makes Spring refuse a caller that does not accept JSON before an order is changed, not after. */
+/**
+ * "produces" makes Spring refuse a caller that does not accept JSON before an order is changed, not
+ * after.
+ */
 @RestController
 @RequestMapping(path = "/orders", produces = MediaType.APPLICATION_JSON_VALUE)
 public class OrderController {
@@ -41,8 +44,10 @@ public class OrderController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     OrderResponse place(@RequestBody PlaceOrderRequest request) {
-        return OrderResponse.from(orders.place(
-                coordinates("origin", request.origin()), coordinates("destination", request.destination())));
+        return OrderResponse.from(
+                orders.place(
+                        coordinates("origin", request.origin()),
+                        coordinates("destination", request.destination())));
     }
 
     @PatchMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -59,14 +64,13 @@ public class OrderController {
     List<OrderResponse> list(@RequestParam String page, @RequestParam String limit) {
         int pageNumber = (int) wholeNumber("page", page, 1, Integer.MAX_VALUE);
         int pageSize = (int) wholeNumber("limit", limit, 1, MAX_LIMIT);
-        return orders.list(pageNumber, pageSize).stream()
-                .map(OrderResponse::from)
-                .toList();
+        return orders.list(pageNumber, pageSize).stream().map(OrderResponse::from).toList();
     }
 
     private static Coordinates coordinates(String name, List<String> pair) {
         if (pair == null || pair.size() != 2) {
-            throw badRequest(name + " must be an array of exactly two strings: latitude, longitude");
+            throw badRequest(
+                    name + " must be an array of exactly two strings: latitude, longitude");
         }
         return new Coordinates(
                 degrees(name + " latitude", pair.get(0), MAX_LATITUDE),

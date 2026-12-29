@@ -24,19 +24,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<Object> orderFailed(OrderException ex) {
-        HttpStatus status = switch (ex.reason()) {
-            case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case ALREADY_TAKEN -> HttpStatus.CONFLICT;
-            case NO_ROUTE -> HttpStatus.UNPROCESSABLE_CONTENT;
-            case DISTANCE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
-        };
+        HttpStatus status =
+                switch (ex.reason()) {
+                    case NOT_FOUND -> HttpStatus.NOT_FOUND;
+                    case ALREADY_TAKEN -> HttpStatus.CONFLICT;
+                    case NO_ROUTE -> HttpStatus.UNPROCESSABLE_CONTENT;
+                    case DISTANCE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+                };
         return error(status, new HttpHeaders(), ex.getMessage());
     }
 
     /** Tomcat cannot read the parameters, for example page=%zz. It also chooses the status. */
     @ExceptionHandler
     ResponseEntity<Object> unreadableParameters(InvalidParameterException ex) {
-        return error(HttpStatusCode.valueOf(ex.getErrorCode()), new HttpHeaders(), "Request parameters cannot be read");
+        return error(
+                HttpStatusCode.valueOf(ex.getErrorCode()),
+                new HttpHeaders(),
+                "Request parameters cannot be read");
     }
 
     @ExceptionHandler
@@ -45,7 +49,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return error(HttpStatus.INTERNAL_SERVER_ERROR, new HttpHeaders(), "Internal server error");
     }
 
-    /** Called by the parent class for Spring's own exceptions, such as unreadable JSON or an unknown path. */
+    /**
+     * Called by the parent class for Spring's own exceptions, such as unreadable JSON or an unknown
+     * path.
+     */
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -53,7 +60,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return error(status, headers, message != null ? message : "Request failed");
     }
 
-    private static ResponseEntity<Object> error(HttpStatusCode status, HttpHeaders headers, String message) {
+    private static ResponseEntity<Object> error(
+            HttpStatusCode status, HttpHeaders headers, String message) {
         return ResponseEntity.status(status)
                 .headers(headers)
                 .contentType(MediaType.APPLICATION_JSON)

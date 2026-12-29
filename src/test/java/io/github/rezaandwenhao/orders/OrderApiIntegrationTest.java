@@ -44,11 +44,15 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class OrderApiIntegrationTest {
 
-    private static final String ORDER = """
-            {"origin":["22.3193","114.1694"],"destination":["22.2783","114.1747"]}""";
+    private static final String ORDER =
+            """
+            {"origin":["22.3193","114.1694"],"destination":["22.2783","114.1747"]}\
+            """;
 
-    private static final String TAKEN = """
-            {"status":"TAKEN"}""";
+    private static final String TAKEN =
+            """
+            {"status":"TAKEN"}\
+            """;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -60,17 +64,14 @@ class OrderApiIntegrationTest {
 
     private final HttpClient http = HttpClient.newHttpClient();
 
-    @LocalServerPort
-    int port;
+    @LocalServerPort int port;
 
-    @Autowired
-    JdbcClient jdbc;
+    @Autowired JdbcClient jdbc;
 
     @DynamicPropertySource
     static void useFakeGoogle(DynamicPropertyRegistry settings) {
         settings.add(
-                "google.maps.base-url",
-                () -> "http://localhost:" + google.getAddress().getPort());
+                "google.maps.base-url", () -> "http://localhost:" + google.getAddress().getPort());
         settings.add("google.maps.api-key", () -> "test-key");
     }
 
@@ -91,11 +92,18 @@ class OrderApiIntegrationTest {
         long id = idOf(order);
         assertSuccess(send("GET", "/orders?page=1&limit=10", null), "[%s]".formatted(order));
 
-        assertSuccess(send("PATCH", "/orders/" + id, TAKEN), """
-                {"status":"SUCCESS"}""");
+        assertSuccess(
+                send("PATCH", "/orders/" + id, TAKEN),
+                """
+                {"status":"SUCCESS"}\
+                """);
         assertError(send("PATCH", "/orders/" + id, TAKEN), 409);
-        assertSuccess(send("GET", "/orders?page=1&limit=10", null), """
-                [{"id":%d,"distance":7134,"status":"TAKEN"}]""".formatted(id));
+        assertSuccess(
+                send("GET", "/orders?page=1&limit=10", null),
+                """
+                [{"id":%d,"distance":7134,"status":"TAKEN"}]\
+                """
+                        .formatted(id));
 
         assertError(send("PATCH", "/orders/" + (id + 1), TAKEN), 404);
     }
@@ -106,7 +114,8 @@ class OrderApiIntegrationTest {
         String second = place(2);
         String third = place(3);
 
-        assertSuccess(send("GET", "/orders?page=1&limit=2", null), "[%s,%s]".formatted(first, second));
+        assertSuccess(
+                send("GET", "/orders?page=1&limit=2", null), "[%s,%s]".formatted(first, second));
         assertSuccess(send("GET", "/orders?page=2&limit=2", null), "[%s]".formatted(third));
         assertSuccess(send("GET", "/orders?page=3&limit=2", null), "[]");
         assertSuccess(send("GET", "/orders?page=2147483647&limit=1000", null), "[]");
@@ -128,18 +137,23 @@ class OrderApiIntegrationTest {
         int clients = 20;
         long id = idOf(place(7134));
         var startTogether = new CyclicBarrier(clients);
-        Callable<HttpResponse<String>> client = () -> {
-            startTogether.await(10, TimeUnit.SECONDS);
-            return send("PATCH", "/orders/" + id, TAKEN);
-        };
+        Callable<HttpResponse<String>> client =
+                () -> {
+                    startTogether.await(10, TimeUnit.SECONDS);
+                    return send("PATCH", "/orders/" + id, TAKEN);
+                };
 
         int successes = 0;
         try (var pool = Executors.newFixedThreadPool(clients)) {
-            for (var result : pool.invokeAll(Collections.nCopies(clients, client), 30, TimeUnit.SECONDS)) {
+            for (var result :
+                    pool.invokeAll(Collections.nCopies(clients, client), 30, TimeUnit.SECONDS)) {
                 if (result.get().statusCode() == 200) {
                     successes++;
-                    assertSuccess(result.get(), """
-                            {"status":"SUCCESS"}""");
+                    assertSuccess(
+                            result.get(),
+                            """
+                            {"status":"SUCCESS"}\
+                            """);
                 } else {
                     assertError(result.get(), 409);
                 }
@@ -147,13 +161,23 @@ class OrderApiIntegrationTest {
         }
 
         assertThat(successes).isEqualTo(1);
-        assertSuccess(send("GET", "/orders?page=1&limit=10", null), """
-                [{"id":%d,"distance":7134,"status":"TAKEN"}]""".formatted(id));
+        assertSuccess(
+                send("GET", "/orders?page=1&limit=10", null),
+                """
+                [{"id":%d,"distance":7134,"status":"TAKEN"}]\
+                """
+                        .formatted(id));
     }
 
     @ParameterizedTest
-    @CsvSource({"GET, /unknown, 404", "PUT, /orders, 405", "TRACE, /orders, 405", "GET, /orders?page=%ff&limit=1, 400"})
-    void answersInJsonWhenTheRequestIsWrong(String method, String path, int status) throws Exception {
+    @CsvSource({
+        "GET, /unknown, 404",
+        "PUT, /orders, 405",
+        "TRACE, /orders, 405",
+        "GET, /orders?page=%ff&limit=1, 400"
+    })
+    void answersInJsonWhenTheRequestIsWrong(String method, String path, int status)
+            throws Exception {
         assertError(send(method, path, null), status);
     }
 
@@ -164,15 +188,20 @@ class OrderApiIntegrationTest {
         "PATCH, /orders/1, application/x-www-form-urlencoded",
         "PATCH, /orders/1, multipart/form-data"
     })
-    void answersInJsonWhenTheBodyIsABrokenForm(String method, String path, String contentType) throws Exception {
-        var request = HttpRequest.newBuilder(uri(path))
-                .header("Content-Type", contentType)
-                .method(method, BodyPublishers.ofString("a=%zz"));
+    void answersInJsonWhenTheBodyIsABrokenForm(String method, String path, String contentType)
+            throws Exception {
+        var request =
+                HttpRequest.newBuilder(uri(path))
+                        .header("Content-Type", contentType)
+                        .method(method, BodyPublishers.ofString("a=%zz"));
 
         assertError(http.send(request.build(), BodyHandlers.ofString()), 415);
     }
 
-    /** Tomcat rejects these before Spring sees them. Java's HTTP client refuses to send them, so use a socket. */
+    /**
+     * Tomcat rejects these before Spring sees them. Java's HTTP client refuses to send them, so use
+     * a socket.
+     */
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -203,21 +232,27 @@ class OrderApiIntegrationTest {
 
     @Test
     void answersInJsonWhenTheHeadersAreTooLarge() throws Exception {
-        var request = HttpRequest.newBuilder(uri("/orders?page=1&limit=10")).header("X-Large", "a".repeat(9000));
+        var request =
+                HttpRequest.newBuilder(uri("/orders?page=1&limit=10"))
+                        .header("X-Large", "a".repeat(9000));
 
         assertError(http.send(request.build(), BodyHandlers.ofString()), 400);
     }
 
     private static HttpServer startFakeGoogle() {
         try {
-            var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-            server.createContext("/", exchange -> {
-                byte[] body = googleBody.getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().add("Content-Type", "application/json");
-                exchange.sendResponseHeaders(googleStatus, body.length);
-                exchange.getResponseBody().write(body);
-                exchange.close();
-            });
+            var server =
+                    HttpServer.create(
+                            new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.createContext(
+                    "/",
+                    exchange -> {
+                        byte[] body = googleBody.getBytes(StandardCharsets.UTF_8);
+                        exchange.getResponseHeaders().add("Content-Type", "application/json");
+                        exchange.sendResponseHeaders(googleStatus, body.length);
+                        exchange.getResponseBody().write(body);
+                        exchange.close();
+                    });
             server.start();
             return server;
         } catch (IOException ex) {
@@ -231,10 +266,15 @@ class OrderApiIntegrationTest {
     }
 
     private HttpResponse<String> send(String method, String path, String body) throws Exception {
-        var request = HttpRequest.newBuilder(uri(path))
-                .timeout(Duration.ofSeconds(20))
-                .header("Content-Type", "application/json")
-                .method(method, body == null ? BodyPublishers.noBody() : BodyPublishers.ofString(body));
+        var request =
+                HttpRequest.newBuilder(uri(path))
+                        .timeout(Duration.ofSeconds(20))
+                        .header("Content-Type", "application/json")
+                        .method(
+                                method,
+                                body == null
+                                        ? BodyPublishers.noBody()
+                                        : BodyPublishers.ofString(body));
         return http.send(request.build(), BodyHandlers.ofString());
     }
 
@@ -255,8 +295,12 @@ class OrderApiIntegrationTest {
         googleAnswers(200, distance);
         var response = send("POST", "/orders", ORDER);
         assertThat(idOf(response.body())).isPositive();
-        assertSuccess(response, """
-                {"id":%d,"distance":%d,"status":"UNASSIGNED"}""".formatted(idOf(response.body()), distance));
+        assertSuccess(
+                response,
+                """
+                {"id":%d,"distance":%d,"status":"UNASSIGNED"}\
+                """
+                        .formatted(idOf(response.body()), distance));
         return response.body();
     }
 
@@ -273,7 +317,8 @@ class OrderApiIntegrationTest {
     /** Checks the status and that "error" is the only key, then returns its message. */
     private static String assertError(HttpResponse<String> response, int status) {
         assertThat(response.statusCode()).isEqualTo(status);
-        assertThat(response.headers().firstValue("Content-Type").orElseThrow()).startsWith("application/json");
+        assertThat(response.headers().firstValue("Content-Type").orElseThrow())
+                .startsWith("application/json");
         assertThat(json(response).propertyNames()).containsExactly("error");
         assertThat(json(response).path("error").stringValue()).isNotBlank();
         return json(response).path("error").stringValue();
