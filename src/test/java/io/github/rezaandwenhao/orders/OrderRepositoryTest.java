@@ -1,4 +1,4 @@
-package com.example.orders;
+package io.github.rezaandwenhao.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,8 +9,8 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import com.example.orders.data.Order;
-import com.example.orders.data.OrderRepository;
+import io.github.rezaandwenhao.orders.data.Order;
+import io.github.rezaandwenhao.orders.data.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;

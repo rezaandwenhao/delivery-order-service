@@ -1,4 +1,4 @@
-package com.example.orders.data;
+package io.github.rezaandwenhao.orders.data;
 
 import java.math.BigDecimal;
 import java.util.List;
