@@ -87,8 +87,6 @@ When several clients take the same order at once, MySQL lets one of them change 
 
 **Plain SQL (Spring's `JdbcClient`) instead of JPA.** There is one table and a handful of short queries. The most important one, taking an order, depends on the exact SQL that runs, so it is better to see it in the code. JPA would need a custom update query or a version column for the same guarantee, and would add entity state to think about. It would become worth it with more tables and relations between them.
 
-**JSON for malformed requests too.** Tomcat, the web server inside the application, rejects requests such as `/orders/%zz` or `/orders?page=1&limit={x}` before Spring sees them, and by default answers with an HTML page. `JsonErrorValve` replaces that page, so these errors look like all the others. The cost is one small class that depends on Tomcat's internal classes.
-
 ## Tests
 
 You need Java 25 and Docker. No Google key is needed.
