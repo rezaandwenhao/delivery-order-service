@@ -8,7 +8,7 @@
 		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.example</groupId>
+	<groupId>io.github.rezaandwenhao</groupId>
 	<artifactId>delivery-order-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>delivery-order-service</name>

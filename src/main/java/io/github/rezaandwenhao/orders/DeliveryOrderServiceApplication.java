@@ -1,4 +1,4 @@
-package com.example.orders;
+package io.github.rezaandwenhao.orders;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -1,4 +1,4 @@
-package com.example.orders.maps;
+package io.github.rezaandwenhao.orders.maps;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
@@ -14,8 +14,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.example.orders.service.OrderException;
-import com.example.orders.service.OrderException.Reason;
+import io.github.rezaandwenhao.orders.service.OrderException;
+import io.github.rezaandwenhao.orders.service.OrderException.Reason;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;

@@ -1,4 +1,4 @@
-package com.example.orders;
+package io.github.rezaandwenhao.orders;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;

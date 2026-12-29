@@ -1,4 +1,4 @@
-package com.example.orders.maps;
+package io.github.rezaandwenhao.orders.maps;
 
 import java.math.BigDecimal;
 

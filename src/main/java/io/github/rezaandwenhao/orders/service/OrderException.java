@@ -1,4 +1,4 @@
-package com.example.orders.service;
+package io.github.rezaandwenhao.orders.service;
 
 /** An order request that cannot be completed. The API layer decides the HTTP status for each reason. */
 public class OrderException extends RuntimeException {

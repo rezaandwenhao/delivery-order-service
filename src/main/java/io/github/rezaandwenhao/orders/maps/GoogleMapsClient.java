@@ -1,11 +1,11 @@
-package com.example.orders.maps;
+package io.github.rezaandwenhao.orders.maps;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
 
-import com.example.orders.service.OrderException;
-import com.example.orders.service.OrderException.Reason;
+import io.github.rezaandwenhao.orders.service.OrderException;
+import io.github.rezaandwenhao.orders.service.OrderException.Reason;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
