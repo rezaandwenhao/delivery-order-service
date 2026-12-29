@@ -126,6 +126,23 @@ class OrderControllerTest {
         verifyNoInteractions(service);
     }
 
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            quoteCharacter = '`',
+            value = {
+                "{\"origin\":[\"1\",\"2\"],\"destination\":[\"1\",2.5]} | destination[1] has the wrong type",
+                "{\"origin\":\"1,2\"} | origin has the wrong type",
+                "[] | Request body must be one JSON object",
+                "{} {} | Request body must be one JSON object",
+                "` ` | Request body must be one JSON object",
+                "{\"origin\": | Request body is not valid JSON",
+                "`` | Request body is missing"
+            })
+    void saysWhatIsWrongWithTheBody(String body, String message) {
+        assertThat(assertError(post(body), 400)).isEqualTo(message);
+    }
+
     @Test
     void takesAnOrder() {
         assertSuccess(
