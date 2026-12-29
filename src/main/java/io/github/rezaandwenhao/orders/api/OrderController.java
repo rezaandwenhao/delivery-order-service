@@ -6,6 +6,8 @@ import io.github.rezaandwenhao.orders.api.response.OrderResponse;
 import io.github.rezaandwenhao.orders.api.response.TakeOrderResponse;
 import io.github.rezaandwenhao.orders.maps.Coordinates;
 import io.github.rezaandwenhao.orders.service.OrderService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -51,20 +53,18 @@ public class OrderController {
     }
 
     @PatchMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    TakeOrderResponse take(@PathVariable String id, @RequestBody TakeOrderRequest request) {
-        long orderId = wholeNumber("id", id, 0, Long.MAX_VALUE);
+    TakeOrderResponse take(@PathVariable long id, @RequestBody TakeOrderRequest request) {
         if (!"TAKEN".equals(request.status())) {
             throw badRequest("status must be TAKEN");
         }
-        orders.take(orderId);
+        orders.take(id);
         return new TakeOrderResponse("SUCCESS");
     }
 
     @GetMapping
-    List<OrderResponse> list(@RequestParam String page, @RequestParam String limit) {
-        int pageNumber = (int) wholeNumber("page", page, 1, Integer.MAX_VALUE);
-        int pageSize = (int) wholeNumber("limit", limit, 1, MAX_LIMIT);
-        return orders.list(pageNumber, pageSize).stream().map(OrderResponse::from).toList();
+    List<OrderResponse> list(
+            @RequestParam @Min(1) int page, @RequestParam @Min(1) @Max(MAX_LIMIT) int limit) {
+        return orders.list(page, limit).stream().map(OrderResponse::from).toList();
     }
 
     private static Coordinates coordinates(String name, List<String> pair) {
@@ -85,21 +85,6 @@ public class OrderController {
             }
         }
         throw badRequest("%s must be a decimal number from -%d to %d".formatted(name, max, max));
-    }
-
-    /** Checks the text itself: Spring's own conversion reads "1 2" as 12 and accepts hex. */
-    private static long wholeNumber(String name, String value, long min, long max) {
-        if (value.matches("\\d+")) {
-            try {
-                long number = Long.parseLong(value);
-                if (number >= min && number <= max) {
-                    return number;
-                }
-            } catch (NumberFormatException ex) {
-                // too large for a long, so it is rejected below
-            }
-        }
-        throw badRequest("%s must be a whole number from %d to %d".formatted(name, min, max));
     }
 
     private static ResponseStatusException badRequest(String message) {

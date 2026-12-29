@@ -1,6 +1,8 @@
 package io.github.rezaandwenhao.orders.api;
 
 import io.github.rezaandwenhao.orders.service.OrderException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
@@ -14,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Turns every failure into {"error": "..."}. The parent class handles Spring's own exceptions. */
@@ -47,6 +50,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> unexpected(Exception ex) {
         log.error("Unexpected failure", ex);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, new HttpHeaders(), "Internal server error");
+    }
+
+    /** A number is outside its limits. Spring's own message does not say which one. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        List<String> problems = new ArrayList<>();
+        for (var result : ex.getParameterValidationResults()) {
+            String name = result.getMethodParameter().getParameterName();
+            result.getResolvableErrors()
+                    .forEach(error -> problems.add(name + " " + error.getDefaultMessage()));
+        }
+        return error(status, headers, String.join(", ", problems));
     }
 
     /**
