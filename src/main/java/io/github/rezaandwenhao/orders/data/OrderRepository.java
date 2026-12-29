@@ -21,13 +21,14 @@ public class OrderRepository {
             BigDecimal destinationLatitude,
             BigDecimal destinationLongitude,
             int distance) {
+        var sql =
+                """
+                INSERT INTO orders
+                    (origin_latitude, origin_longitude, destination_latitude, destination_longitude, distance)
+                VALUES (?, ?, ?, ?, ?)
+                """;
         var key = new GeneratedKeyHolder();
-        jdbc.sql(
-                        """
-                        INSERT INTO orders
-                            (origin_latitude, origin_longitude, destination_latitude, destination_longitude, distance)
-                        VALUES (?, ?, ?, ?, ?)
-                        """)
+        jdbc.sql(sql)
                 .params(
                         originLatitude,
                         originLongitude,
@@ -45,12 +46,8 @@ public class OrderRepository {
      * @return false if the order is already taken or does not exist
      */
     public boolean take(long id) {
-        int updated =
-                jdbc.sql(
-                                "UPDATE orders SET status = 'TAKEN' WHERE id = ? AND status = 'UNASSIGNED'")
-                        .param(id)
-                        .update();
-        return updated == 1;
+        var sql = "UPDATE orders SET status = 'TAKEN' WHERE id = ? AND status = 'UNASSIGNED'";
+        return jdbc.sql(sql).param(id).update() == 1;
     }
 
     public boolean exists(long id) {
