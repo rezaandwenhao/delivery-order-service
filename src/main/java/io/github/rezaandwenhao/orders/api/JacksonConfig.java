@@ -10,13 +10,13 @@ import tools.jackson.databind.type.LogicalType;
 @Configuration
 public class JacksonConfig {
 
-	/** By default Jackson turns 22.3 into "22.3". Coordinates must arrive as strings, so reject it instead. */
-	@Bean
-	JsonMapperBuilderCustomizer acceptOnlyRealStrings() {
-		return builder -> builder.withCoercionConfig(LogicalType.Textual, config -> config
-			.setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
-			.setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
-			.setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
-	}
-
+    /** By default Jackson turns 22.3 into "22.3". Coordinates must arrive as strings, so reject it instead. */
+    @Bean
+    JsonMapperBuilderCustomizer acceptOnlyRealStrings() {
+        return builder -> builder.withCoercionConfig(
+                LogicalType.Textual,
+                config -> config.setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
+                        .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
+                        .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail));
+    }
 }

@@ -8,8 +8,7 @@ import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfigura
 @SpringBootApplication(exclude = ErrorMvcAutoConfiguration.class)
 public class DeliveryOrderServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(DeliveryOrderServiceApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(DeliveryOrderServiceApplication.class, args);
+    }
 }
