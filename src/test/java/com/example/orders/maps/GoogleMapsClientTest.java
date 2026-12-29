@@ -160,9 +160,9 @@ class GoogleMapsClientTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "", "  " })
-	void warnsAndDoesNotCallGoogleWithoutAKey(String key, CapturedOutput output) {
+	void doesNotCallGoogleWithoutAKey(String key, CapturedOutput output) {
 		assertThat(failureReason(client(key))).isEqualTo(Reason.DISTANCE_UNAVAILABLE);
-		assertThat(output).contains("GOOGLE_MAPS_API_KEY is not set");
+		assertThat(output).contains("no API key");
 		assertThat(requests).hasValue(0);
 	}
 

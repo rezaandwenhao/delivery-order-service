@@ -22,6 +22,8 @@ public class GoogleMapsClient {
 
 	private static final Logger log = LoggerFactory.getLogger(GoogleMapsClient.class);
 
+	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+
 	private final RestClient http;
 
 	private final String apiKey;
@@ -30,13 +32,10 @@ public class GoogleMapsClient {
 			@Value("${google.maps.api-key}") String apiKey,
 			@Value("${google.maps.read-timeout}") Duration readTimeout) {
 		var requestFactory = new JdkClientHttpRequestFactory(
-				HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
+				HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
 		requestFactory.setReadTimeout(readTimeout);
 		this.http = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
 		this.apiKey = apiKey.strip();
-		if (this.apiKey.isEmpty()) {
-			log.warn("GOOGLE_MAPS_API_KEY is not set, so orders cannot be placed");
-		}
 	}
 
 	public int distanceInMeters(Coordinates origin, Coordinates destination) {
