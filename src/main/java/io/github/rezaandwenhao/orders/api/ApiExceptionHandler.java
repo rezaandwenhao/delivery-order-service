@@ -13,12 +13,14 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Turns every failure into {"error": "..."}. The parent class handles Spring's own exceptions. */
 @RestControllerAdvice
@@ -82,10 +84,38 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return error(status, headers, String.join(", ", problems));
     }
 
-    /**
-     * Called by the parent class for Spring's own exceptions, such as unreadable JSON or an unknown
-     * path.
-     */
+    /** The body cannot be read. Spring's own message does not say why. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        String problem =
+                switch (ex.getCause()) {
+                    case null -> "Request body is required";
+                    case MismatchedInputException wrongBody when wrongBody.getPath().isEmpty() ->
+                            "Request body must be one JSON object";
+                    case MismatchedInputException wrongType ->
+                            location(wrongType) + " has the wrong type";
+                    default -> "Request body cannot be read as JSON";
+                };
+        return error(status, headers, problem);
+    }
+
+    /** For example destination[1]. */
+    private static String location(MismatchedInputException ex) {
+        var location = new StringBuilder();
+        for (var step : ex.getPath()) {
+            location.append(
+                    step.getPropertyName() != null
+                            ? step.getPropertyName()
+                            : "[" + step.getIndex() + "]");
+        }
+        return location.toString();
+    }
+
+    /** Called by the parent class for Spring's other exceptions, such as an unknown path. */
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

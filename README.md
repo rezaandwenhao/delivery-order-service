@@ -100,3 +100,11 @@ You need Java 25 and Docker. No Google key is needed.
 ```
 
 The unit tests use fakes. The integration tests run the application over HTTP with a real MySQL in a temporary container and a fake Google server. One of them sends 20 simultaneous requests to take the same order and expects exactly one to succeed.
+
+To test the running service the way a client uses it, start it with a Google key and run:
+
+```bash
+python3 smoke_test.py
+```
+
+It covers every endpoint and includes 50 clients taking the same order at once. It needs Python 3.9 or newer, makes about 10 Google calls and leaves a few test orders in the database. Run it while nobody else is using the service, because it compares the list of orders before and after.
