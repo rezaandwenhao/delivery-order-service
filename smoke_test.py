@@ -161,6 +161,8 @@ for query in ("page=0&limit=10", "page=-1&limit=10", "page=abc&limit=10", "page=
     is_error(query, send("GET", f"/orders?{query}"), 400)
 
 print("\n6. Wrong requests")
+for path in ("/orders/%zz", "/orders?page=1&limit={x}", '/orders?page="a"&limit=1'):
+    is_error(f"malformed: {path}", send("GET", path), 400)
 is_error("unknown path", send("GET", "/unknown"), 404)
 is_error("wrong method", send("DELETE", "/orders"), 405)
 is_error("body is not JSON", send("POST", "/orders", "a=b", **{"Content-Type": "text/plain"}), 415)

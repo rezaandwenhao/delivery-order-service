@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -168,7 +170,12 @@ class OrderApiIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"GET, /unknown, 404", "PUT, /orders, 405", "GET, /orders?page=%ff&limit=1, 400"})
+    @CsvSource({
+        "GET, /unknown, 404",
+        "PUT, /orders, 405",
+        "TRACE, /orders, 405",
+        "GET, /orders?page=%ff&limit=1, 400"
+    })
     void answersInJsonWhenTheRequestIsWrong(String method, String path, int status)
             throws Exception {
         assertError(send(method, path, null), status);
@@ -191,6 +198,29 @@ class OrderApiIntegrationTest {
         assertError(http.send(request.build(), BodyHandlers.ofString()), 415);
     }
 
+    /**
+     * Tomcat rejects these before Spring sees them. Java's HTTP client refuses to send them, so use
+     * a socket.
+     */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "GET /orders/%zz HTTP/1.1",
+                "GET /orders/{id} HTTP/1.1",
+                "GET /orders?page=1&limit={x} HTTP/1.1",
+                "GET /orders?page=\"a\"&limit=1 HTTP/1.1",
+                "PATCH /orders/1%2F2 HTTP/1.1",
+                "nonsense"
+            })
+    void answersInJsonWhenTomcatRejectsTheRequest(String requestLine) throws Exception {
+        String response = sendRaw(requestLine + "\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+
+        assertThat(response)
+                .startsWith("HTTP/1.1 400")
+                .contains("Content-Type: application/json")
+                .endsWith("\r\n\r\n{\"error\":\"Bad Request\"}");
+    }
+
     @Test
     void hidesTheDetailsOfADatabaseFailure() throws Exception {
         jdbc.sql("RENAME TABLE orders TO orders_away").update();
@@ -200,6 +230,15 @@ class OrderApiIntegrationTest {
         } finally {
             jdbc.sql("RENAME TABLE orders_away TO orders").update();
         }
+    }
+
+    @Test
+    void answersInJsonWhenTheHeadersAreTooLarge() throws Exception {
+        var request =
+                HttpRequest.newBuilder(uri("/orders?page=1&limit=10"))
+                        .header("X-Large", "a".repeat(9000));
+
+        assertError(http.send(request.build(), BodyHandlers.ofString()), 400);
     }
 
     private static HttpServer startFakeGoogle() {
@@ -239,6 +278,14 @@ class OrderApiIntegrationTest {
                                         ? BodyPublishers.noBody()
                                         : BodyPublishers.ofString(body));
         return http.send(request.build(), BodyHandlers.ofString());
+    }
+
+    private String sendRaw(String request) throws IOException {
+        try (var socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
+            socket.setSoTimeout(10_000);
+            socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
+            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     private URI uri(String path) {

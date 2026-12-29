@@ -64,8 +64,6 @@ An error has the body `{"error":"..."}` and one of these status codes:
 | 500 | Unexpected failure |
 | 503 | Google is unavailable or the key is missing or refused; nothing is saved |
 
-The exception is a malformed request that never reaches the application; see [Design choices](#design-choices).
-
 ## How it works
 
 | Package | Job |
@@ -89,7 +87,7 @@ When several clients take the same order at once, MySQL lets one of them change 
 
 **Plain SQL (Spring's `JdbcClient`) instead of JPA.** There is one table and a handful of short queries. The most important one, taking an order, depends on the exact SQL that runs, so it is better to see it in the code. JPA would need a custom update query or a version column for the same guarantee, and would add entity state to think about. It would become worth it with more tables and relations between them.
 
-**Tomcat's own error page for malformed requests.** Tomcat, the web server inside the application, rejects requests such as `/orders/%zz` or ones with very large headers before Spring sees them. The client gets the correct 400 status, but the body is Tomcat's HTML page, not JSON. Returning JSON there needs a custom Tomcat valve, which ties the code to Tomcat's internal classes.
+**JSON for malformed requests too.** Tomcat, the web server inside the application, rejects requests such as `/orders/%zz` or `/orders?page=1&limit={x}` before Spring sees them, and by default answers with an HTML page. `JsonErrorValve` replaces that page, so these errors look like all the others. The cost is one small class that depends on Tomcat's internal classes.
 
 ## Tests
 
