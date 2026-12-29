@@ -161,6 +161,12 @@ class OrderControllerTest {
     }
 
     @Test
+    void saysWhatTheStatusMustBe() {
+        assertThat(assertError(patch("1", "{\"status\":\"DONE\"}"), 400))
+                .isEqualTo("status must be TAKEN");
+    }
+
+    @Test
     void listsOrders() {
         when(service.list(2, 1000))
                 .thenReturn(List.of(new Order(1, 7134, "UNASSIGNED"), new Order(2, 0, "TAKEN")));

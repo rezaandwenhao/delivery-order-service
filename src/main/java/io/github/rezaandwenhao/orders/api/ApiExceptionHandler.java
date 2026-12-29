@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -65,6 +66,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             result.getResolvableErrors()
                     .forEach(error -> problems.add(name + " " + error.getDefaultMessage()));
         }
+        return error(status, headers, String.join(", ", problems));
+    }
+
+    /** A field in the body breaks its rule. Spring's own message does not say which one. */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        List<String> problems = new ArrayList<>();
+        ex.getFieldErrors()
+                .forEach(error -> problems.add(error.getField() + " " + error.getDefaultMessage()));
         return error(status, headers, String.join(", ", problems));
     }
 

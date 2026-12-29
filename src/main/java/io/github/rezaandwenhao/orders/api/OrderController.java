@@ -4,13 +4,11 @@ import io.github.rezaandwenhao.orders.api.request.PlaceOrderRequest;
 import io.github.rezaandwenhao.orders.api.request.TakeOrderRequest;
 import io.github.rezaandwenhao.orders.api.response.OrderResponse;
 import io.github.rezaandwenhao.orders.api.response.TakeOrderResponse;
-import io.github.rezaandwenhao.orders.maps.Coordinates;
 import io.github.rezaandwenhao.orders.service.OrderService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.math.BigDecimal;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -20,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * "produces" makes Spring refuse a caller that does not accept JSON before an order is changed, not
@@ -32,12 +29,6 @@ public class OrderController {
 
     private static final int MAX_LIMIT = 1000;
 
-    private static final int MAX_LATITUDE = 90;
-
-    private static final int MAX_LONGITUDE = 180;
-
-    private static final String DECIMAL_DEGREES = "-?\\d{1,3}(\\.\\d{1,30})?";
-
     private final OrderService orders;
 
     public OrderController(OrderService orders) {
@@ -46,17 +37,13 @@ public class OrderController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     OrderResponse place(@RequestBody PlaceOrderRequest request) {
-        return OrderResponse.from(
-                orders.place(
-                        coordinates("origin", request.origin()),
-                        coordinates("destination", request.destination())));
+        var origin = CoordinatesParser.parse("origin", request.origin());
+        var destination = CoordinatesParser.parse("destination", request.destination());
+        return OrderResponse.from(orders.place(origin, destination));
     }
 
     @PatchMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    TakeOrderResponse take(@PathVariable long id, @RequestBody TakeOrderRequest request) {
-        if (!"TAKEN".equals(request.status())) {
-            throw badRequest("status must be TAKEN");
-        }
+    TakeOrderResponse take(@PathVariable long id, @Valid @RequestBody TakeOrderRequest request) {
         orders.take(id);
         return new TakeOrderResponse("SUCCESS");
     }
@@ -65,29 +52,5 @@ public class OrderController {
     List<OrderResponse> list(
             @RequestParam @Min(1) int page, @RequestParam @Min(1) @Max(MAX_LIMIT) int limit) {
         return orders.list(page, limit).stream().map(OrderResponse::from).toList();
-    }
-
-    private static Coordinates coordinates(String name, List<String> pair) {
-        if (pair == null || pair.size() != 2) {
-            throw badRequest(
-                    name + " must be an array of exactly two strings: latitude, longitude");
-        }
-        return new Coordinates(
-                degrees(name + " latitude", pair.get(0), MAX_LATITUDE),
-                degrees(name + " longitude", pair.get(1), MAX_LONGITUDE));
-    }
-
-    private static BigDecimal degrees(String name, String value, int max) {
-        if (value != null && value.matches(DECIMAL_DEGREES)) {
-            var degrees = new BigDecimal(value);
-            if (degrees.abs().compareTo(BigDecimal.valueOf(max)) <= 0) {
-                return degrees;
-            }
-        }
-        throw badRequest("%s must be a decimal number from -%d to %d".formatted(name, max, max));
-    }
-
-    private static ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 }
