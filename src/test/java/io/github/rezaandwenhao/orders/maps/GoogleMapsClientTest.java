@@ -28,13 +28,17 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Runs against a fake Google on localhost. The distance, zero and no-route answers copy the real API. */
+/**
+ * Runs against a fake Google on localhost. The distance, zero and no-route answers copy the real
+ * API.
+ */
 @ExtendWith(OutputCaptureExtension.class)
 class GoogleMapsClientTest {
 
     private static final String KEY = "secret-test-key";
 
-    private static final Coordinates ORIGIN = new Coordinates(new BigDecimal("22.3193"), new BigDecimal("114.1694"));
+    private static final Coordinates ORIGIN =
+            new Coordinates(new BigDecimal("22.3193"), new BigDecimal("114.1694"));
 
     private static final Coordinates DESTINATION =
             new Coordinates(new BigDecimal("22.2783"), new BigDecimal("114.1747"));
@@ -55,12 +59,17 @@ class GoogleMapsClientTest {
     void startFakeGoogle() throws IOException {
         google = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         google.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        google.createContext("/", exchange -> {
-            requests.incrementAndGet();
-            receivedBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            received = exchange;
-            answer.handle(exchange);
-        });
+        google.createContext(
+                "/",
+                exchange -> {
+                    requests.incrementAndGet();
+                    receivedBody =
+                            new String(
+                                    exchange.getRequestBody().readAllBytes(),
+                                    StandardCharsets.UTF_8);
+                    received = exchange;
+                    answer.handle(exchange);
+                });
         google.start();
     }
 
@@ -72,38 +81,53 @@ class GoogleMapsClientTest {
 
     @Test
     void returnsTheDistance() {
-        googleAnswers(200, """
-                {"routes":[{"distanceMeters":7134}]}""");
+        googleAnswers(
+                200,
+                """
+                {"routes":[{"distanceMeters":7134}]}\
+                """);
 
         assertThat(client(KEY).distanceInMeters(ORIGIN, DESTINATION)).isEqualTo(7134);
     }
 
     @Test
     void sendsTheRequestGoogleExpects() {
-        googleAnswers(200, """
-                {"routes":[{"distanceMeters":7134}]}""");
+        googleAnswers(
+                200,
+                """
+                {"routes":[{"distanceMeters":7134}]}\
+                """);
 
         client(KEY).distanceInMeters(ORIGIN, DESTINATION);
 
         assertThat(received.getRequestMethod()).isEqualTo("POST");
         assertThat(received.getRequestURI()).hasToString("/directions/v2:computeRoutes");
         assertThat(received.getRequestHeaders().getFirst("X-Goog-Api-Key")).isEqualTo(KEY);
-        assertThat(received.getRequestHeaders().getFirst("X-Goog-FieldMask")).isEqualTo("routes.distanceMeters");
-        assertThat(received.getRequestHeaders().getFirst("Content-Type")).startsWith("application/json");
+        assertThat(received.getRequestHeaders().getFirst("X-Goog-FieldMask"))
+                .isEqualTo("routes.distanceMeters");
+        assertThat(received.getRequestHeaders().getFirst("Content-Type"))
+                .startsWith("application/json");
         var json = JsonMapper.builder().build();
-        assertThat(json.readTree(receivedBody)).isEqualTo(json.readTree("""
-                {
-                  "origin": {"location": {"latLng": {"latitude": 22.3193, "longitude": 114.1694}}},
-                  "destination": {"location": {"latLng": {"latitude": 22.2783, "longitude": 114.1747}}},
-                  "travelMode": "DRIVE",
-                  "routingPreference": "TRAFFIC_UNAWARE"
-                }"""));
+        assertThat(json.readTree(receivedBody))
+                .isEqualTo(
+                        json.readTree(
+                                """
+                                {
+                                  "origin": {"location": {"latLng": {"latitude": 22.3193, "longitude": 114.1694}}},
+                                  "destination": {"location": {"latLng": {"latitude": 22.2783, "longitude": 114.1747}}},
+                                  "travelMode": "DRIVE",
+                                  "routingPreference": "TRAFFIC_UNAWARE"
+                                }\
+                                """));
     }
 
     @Test
     void treatsARouteWithoutADistanceAsZeroMeters() {
-        googleAnswers(200, """
-                {"routes":[{}]}""");
+        googleAnswers(
+                200,
+                """
+                {"routes":[{}]}\
+                """);
 
         assertThat(client(KEY).distanceInMeters(ORIGIN, ORIGIN)).isZero();
     }
@@ -119,8 +143,12 @@ class GoogleMapsClientTest {
     @ParameterizedTest
     @ValueSource(ints = {400, 403, 429, 500, 503})
     void isUnavailableWhenGoogleReturnsAnError(int status, CapturedOutput output) {
-        googleAnswers(status, """
-                {"error":{"message":"API key not valid: %s"}}""".formatted(KEY));
+        googleAnswers(
+                status,
+                """
+                {"error":{"message":"API key not valid: %s"}}\
+                """
+                        .formatted(KEY));
 
         assertThat(failureReason(client(KEY))).isEqualTo(Reason.DISTANCE_UNAVAILABLE);
         assertThat(output).contains("HTTP " + status).doesNotContain("API key not valid", KEY);
@@ -158,13 +186,15 @@ class GoogleMapsClientTest {
 
     @Test
     void givesUpWhenTheAnswerStopsHalfway() {
-        answer = exchange -> {
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, 100);
-            exchange.getResponseBody().write("{\"routes\":".getBytes(StandardCharsets.UTF_8));
-            exchange.getResponseBody().flush();
-            waitUntilTestFinished();
-        };
+        answer =
+                exchange -> {
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(200, 100);
+                    exchange.getResponseBody()
+                            .write("{\"routes\":".getBytes(StandardCharsets.UTF_8));
+                    exchange.getResponseBody().flush();
+                    waitUntilTestFinished();
+                };
 
         assertGivesUpInTime();
         assertThat(received.getResponseCode()).isEqualTo(200);
@@ -186,17 +216,19 @@ class GoogleMapsClientTest {
     }
 
     private GoogleMapsClient client(String key) {
-        return new GoogleMapsClient("http://localhost:" + google.getAddress().getPort(), key, Duration.ofMillis(500));
+        return new GoogleMapsClient(
+                "http://localhost:" + google.getAddress().getPort(), key, Duration.ofMillis(500));
     }
 
     private void googleAnswers(int status, String body) {
-        answer = exchange -> {
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
-            exchange.getResponseBody().write(bytes);
-            exchange.close();
-        };
+        answer =
+                exchange -> {
+                    byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
+                    exchange.getResponseBody().write(bytes);
+                    exchange.close();
+                };
     }
 
     private void waitUntilTestFinished() {
@@ -208,12 +240,15 @@ class GoogleMapsClientTest {
     }
 
     private void assertGivesUpInTime() {
-        assertThat(assertTimeoutPreemptively(Duration.ofSeconds(5), () -> failureReason(client(KEY))))
+        assertThat(
+                        assertTimeoutPreemptively(
+                                Duration.ofSeconds(5), () -> failureReason(client(KEY))))
                 .isEqualTo(Reason.DISTANCE_UNAVAILABLE);
     }
 
     private static Reason failureReason(GoogleMapsClient client) {
-        return catchThrowableOfType(OrderException.class, () -> client.distanceInMeters(ORIGIN, DESTINATION))
+        return catchThrowableOfType(
+                        OrderException.class, () -> client.distanceInMeters(ORIGIN, DESTINATION))
                 .reason();
     }
 }
